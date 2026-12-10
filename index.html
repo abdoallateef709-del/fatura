@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>فاتورة واتساب</title>
+<meta name="claude:search" content="أداة عربية لإنشاء فواتير وعروض أسعار جاهزة للإرسال على واتساب. يضيف المستخدم اسم العميل والأصناف والأسعار فيحصل على نص منسق للنسخ أو الإرسال. تتيح 3 فواتير مجانية ثم اشتراك Pro. تشبه مولدات الفواتير للمشاريع الصغيرة.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0f1713;--card:#1a251f;--tx:#ffffff;--mu:#b4c2b9;--pr:#2fbf71;--pt:#06120b;--bd:#33463b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+input::placeholder{color:#8a9b90}
+html{background:#0f1713}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mu);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:grid;grid-template-columns:2fr 1fr 1.2fr auto;gap:6px;margin-bottom:6px;align-items:center}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;background:var(--pr);color:var(--pt);font-weight:700}
+button.g{background:transparent;color:var(--pr);border:1px solid var(--pr)}
+.x{padding:8px 11px;background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.tot{font-size:20px;font-weight:800;margin:10px 0}
+pre{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--bd);border-radius:10px;padding:12px;font:inherit;margin:0 0 10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns>*{flex:1}
+.badge{display:inline-block;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:2px 12px;font-size:13px;color:var(--mu)}
+#pw{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#pw.on{display:flex}#pw .card{max-width:400px;margin:0}
+.price{font-size:30px;font-weight:800;color:var(--pr)}
+hr{border:0;border-top:1px solid var(--bd);margin:10px 0}.lock{opacity:.6}.h{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}.h button{padding:6px 10px}.pro{background:var(--pr);color:var(--pt);border-radius:99px;padding:1px 10px;font-size:12px}ul{padding-inline-start:20px;margin:8px 0}
+a.btn{display:block;text-align:center;text-decoration:none;background:var(--pr);color:var(--pt);padding:11px;border-radius:10px;font-weight:700}
+.lock{opacity:1}
+input,select{color:#fff!important;-webkit-text-fill-color:#fff}
+input:disabled{color:#fff!important;-webkit-text-fill-color:#fff;opacity:1}
+input::placeholder{color:#b9c7be!important;-webkit-text-fill-color:#b9c7be;opacity:1}
+input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 40px #0f1713 inset}
+select option{background:#1a251f;color:#fff}
+label{color:#e6eee9}.sub{color:#cfdbd3}
+canvas{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px;background:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>🧾 فاتورة واتساب</h1>
+<p class="sub">اعمل فاتورة شكلها محترم وابعتها لعميلك في 10 ثواني <span class="badge" id="left"></span></p>
+
+<div class="card">
+<label>اسم نشاطك</label><input id="biz" placeholder="مثال: محل النور للأدوات المنزلية">
+<label>اسم العميل</label><input id="cli" list="cl_list" placeholder="مثال: أحمد محمد"><datalist id="cl_list"></datalist>
+<label>شعارك (إيموجي) <span class="pro">Pro</span></label><input id="logo" maxlength="4" placeholder="مثال: 🛒">
+<label>بيانات الدفع تظهر أسفل الفاتورة <span class="pro">Pro</span></label><input id="pay" placeholder="مثال: بنكك 123456 - باسم محمد">
+<label>العملة</label>
+<select id="cur"><option>ج.س</option><option>ج.م</option><option>ريال</option><option>دولار</option><option>درهم</option></select>
+</div>
+
+<div class="card">
+<div id="items"></div>
+<button class="g" id="add" type="button">+ إضافة صنف</button>
+<div class="tot">الإجمالي: <span id="tot">0</span></div>
+<button id="gen" type="button" style="width:100%">إنشاء الفاتورة</button>
+</div>
+
+<div class="card" id="out" style="display:none">
+<canvas id="cv" width="800" height="600"></canvas>
+<pre id="txt" style="display:none"></pre>
+<div class="btns">
+<button id="img" type="button">إرسال كصورة 🖼️</button>
+<button id="dl" type="button" class="g">حفظ الصورة</button>
+</div>
+<div class="btns" style="margin-top:8px">
+<button id="wa" type="button" class="g">إرسال كنص واتساب</button>
+<button id="cp" type="button" class="g">نسخ النص</button>
+</div>
+</div>
+<div class="card"><b>سجل الفواتير</b> <span class="pro">Pro</span><div id="hist"></div></div>
+<div class="card" id="act"><label>عندك كود تفعيل Pro؟</label><div class="btns"><input id="code" placeholder="PRO-XXXX"><button id="ok" type="button" style="flex:0 0 auto">تفعيل</button></div><div id="msg" class="sub"></div></div>
+</main>
+
+<div id="pw"><div class="card">
+<h2 style="margin-top:0">خلصت فواتيرك المجانية 🎉</h2>
+<p>شكلك شغّال كويس! رقّي لـ Pro وكمّل بدون حدود:</p>
+<div class="price">5$ <small style="font-size:14px;color:var(--mu)">/ شهرياً</small></div>
+<ul><li>فواتير غير محدودة</li><li>حفظ بيانات العملاء</li><li>إضافة شعارك وأرقام حسابك</li><li>سجل كامل للفواتير</li></ul>
+<a class="btn" id="up" target="_blank" rel="noopener">اشترك عبر واتساب</a>
+<button class="g" id="cl" type="button" style="width:100%;margin-top:8px">لاحقاً</button>
+</div></div>
+
+<script>
+// ⚙️ غيّر الرقم لرقم واتساب بتاعك (بدون + أو أصفار)
+var MY_NUMBER="249929858096",FREE=3;
+// أكواد التفعيل: كل كود تبيعه لعميل واحد. بدّلها بأكوادك وأضف ما تشاء.
+var CODES=["PRO-7K2M","PRO-9Q4X","PRO-3D8R","PRO-5T6W","PRO-2H9Z"];
+var $=function(i){return document.getElementById(i)};
+function get(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function J(k,d){try{return JSON.parse(get(k,""))||d}catch(e){return d}}
+var used=parseInt(get("used","0"))||0,isPro=get("pro","")==="1",hist=J("hist",[]),clients=J("clients",[]);
+["biz","logo","pay"].forEach(function(k){$(k).value=get(k,"")});
+function ui(){
+ $("left").textContent=isPro?"Pro ⭐ بلا حدود":(used>=FREE?"انتهت المجانية":"متبقي "+(FREE-used)+" مجاناً");
+ ["logo","pay"].forEach(function(k){$(k).disabled=!isPro;$(k).parentNode.classList.toggle("lock",!isPro)});
+ $("act").style.display=isPro?"none":"block";
+ $("cl_list").innerHTML=isPro?clients.map(function(c){return'<option value="'+c.replace(/"/g,"")+'">'}).join(""):"";
+ var h=$("hist");
+ if(!isPro){h.innerHTML='<p class="sub">🔒 متاح في Pro: احفظ كل فواتيرك وارجع لها وقت ما تحب.</p>';return}
+ if(!hist.length){h.innerHTML='<p class="sub">لا فواتير بعد.</p>';return}
+ h.innerHTML="";
+ hist.slice().reverse().slice(0,20).forEach(function(x){
+  var d=document.createElement("div");d.className="h";
+  d.innerHTML="<span>#"+x.n+" · "+(x.cli||"بدون اسم")+" · "+x.tot+"</span>";
+  var b=document.createElement("button");b.className="g";b.textContent="عرض";
+  b.onclick=function(){show(x.text,x.d)};d.appendChild(b);h.appendChild(d);
+ });
+}
+var last=null;function show(t,d){$("txt").textContent=t;last=d||null;$("cv").style.display=d?"block":"none";if(d)draw(d);$("img").style.display=$("dl").style.display=d?"":"none";$("out").style.display="block";$("out").scrollIntoView({behavior:"smooth"})}
+ui();
+$("ok").onclick=function(){
+ var c=$("code").value.trim().toUpperCase();
+ if(CODES.indexOf(c)>-1){isPro=true;set("pro","1");$("msg").textContent="";ui()}
+ else $("msg").textContent="الكود غير صحيح، تأكد منه أو تواصل معنا.";
+};
+function addRow(){
+ var d=document.createElement("div");d.className="row";
+ d.innerHTML='<input placeholder="الصنف" class="n"><input type="number" min="1" value="1" class="q"><input type="number" min="0" placeholder="السعر" class="p"><button class="x" type="button">✕</button>';
+ d.querySelector(".x").onclick=function(){d.remove();calc()};
+ d.oninput=calc;$("items").appendChild(d);
+}
+function rows(){return Array.prototype.map.call($("items").children,function(r){
+ return{n:r.querySelector(".n").value.trim(),q:+r.querySelector(".q").value||0,p:+r.querySelector(".p").value||0}
+}).filter(function(x){return x.n&&x.q&&x.p})}
+function total(){return rows().reduce(function(s,x){return s+x.q*x.p},0)}
+function calc(){$("tot").textContent=total().toLocaleString("ar-EG")+" "+$("cur").value}
+addRow();$("add").onclick=addRow;$("cur").onchange=calc;
+$("up").href="https://wa.me/"+MY_NUMBER+"?text="+encodeURIComponent("أريد الاشتراك في فاتورة واتساب Pro");
+$("cl").onclick=function(){$("pw").classList.remove("on")};
+$("gen").onclick=function(){
+ if(!isPro&&used>=FREE){$("pw").classList.add("on");return}
+ var r=rows();if(!r.length){$("gen").textContent="أضف صنف بسعره أولاً";setTimeout(function(){$("gen").textContent="إنشاء الفاتورة"},1800);return}
+ var c=$("cur").value,b=$("biz").value.trim()||"فاتورة",cli=$("cli").value.trim();set("biz",b);
+ var n=String(used+1).padStart(3,"0"),dt=new Date().toLocaleDateString("ar-EG"),tt=total().toLocaleString("ar-EG")+" "+c;
+ var lg=isPro&&$("logo").value.trim()?$("logo").value.trim()+" ":"🧾 ";
+ var t=lg+"*"+b+"*\nفاتورة رقم: "+n+"\nالتاريخ: "+dt+"\n";
+ if(cli)t+="العميل: "+cli+"\n";
+ t+="────────────\n";
+ r.forEach(function(x){t+="• "+x.n+" × "+x.q+" = "+(x.q*x.p).toLocaleString("ar-EG")+" "+c+"\n"});
+ t+="────────────\n💰 *الإجمالي: "+tt+"*\n";
+ if(isPro&&$("pay").value.trim()){t+="💳 الدفع: "+$("pay").value.trim()+"\n"}
+ t+="شكراً لتعاملكم معنا 🌷";
+ var D={b:b,logo:isPro?$("logo").value.trim():"",n:n,dt:dt,cli:cli,rows:r,c:c,tot:tt,pay:isPro?$("pay").value.trim():""};
+ used++;set("used",String(used));
+ if(isPro){
+  set("logo",$("logo").value);set("pay",$("pay").value);
+  hist.push({n:n,cli:cli,tot:tt,text:t,d:D});if(hist.length>100)hist.shift();set("hist",JSON.stringify(hist));
+  if(cli&&clients.indexOf(cli)<0){clients.push(cli);set("clients",JSON.stringify(clients))}
+ }
+ ui();show(t,D);
+};
+$("cp").onclick=function(){
+ var t=$("txt").textContent;
+ try{navigator.clipboard.writeText(t).then(function(){$("cp").textContent="تم النسخ ✓"})}catch(e){}
+ setTimeout(function(){$("cp").textContent="نسخ"},1800);
+};
+$("wa").onclick=function(){location.href="https://wa.me/?text="+encodeURIComponent($("txt").textContent)};
+function draw(d){
+ var W=800,R=60,n=d.rows.length,cv=$("cv"),x,F="Tahoma,Arial,sans-serif";
+ var H=Math.max(820,560+(d.cli?63:0)+n*R);
+ cv.width=W;cv.height=H;x=cv.getContext("2d");x.direction="rtl";
+ x.fillStyle="#0f1713";x.fillRect(0,0,W,H);
+ x.fillStyle="#1a251f";x.fillRect(0,0,W,140);
+ x.fillStyle="#2fbf71";x.fillRect(0,140,W,6);
+ x.textAlign="right";x.fillStyle="#fff";x.font="bold 44px "+F;
+ x.fillText((d.logo?d.logo+" ":"🧾 ")+d.b,W-40,72,W-80);
+ x.fillStyle="#b4c2b9";x.font="22px "+F;x.fillText("فاتورة رقم "+d.n+"   •   "+d.dt,W-40,114);
+ var y=205;
+ if(d.cli){x.fillStyle="#b4c2b9";x.font="20px "+F;x.fillText("فاتورة إلى",W-40,y);y+=38;x.fillStyle="#fff";x.font="bold 30px "+F;x.fillText(d.cli,W-40,y,W-80);y+=25}
+ y+=15;x.fillStyle="#1a251f";x.fillRect(30,y,W-60,52);
+ x.fillStyle="#2fbf71";x.font="bold 21px "+F;
+ x.textAlign="right";x.fillText("الصنف",W-48,y+35);
+ x.textAlign="center";x.fillText("الكمية",430,y+35);x.fillText("السعر",270,y+35);
+ x.textAlign="left";x.fillText("المبلغ",50,y+35);
+ y+=52;x.font="24px "+F;
+ d.rows.forEach(function(r){
+  y+=R;x.fillStyle="#fff";
+  x.textAlign="right";x.fillText(r.n,W-48,y-20,280);
+  x.textAlign="center";x.fillText(String(r.q),430,y-20);x.fillText(r.p.toLocaleString("ar-EG"),270,y-20);
+  x.textAlign="left";x.fillText((r.q*r.p).toLocaleString("ar-EG"),50,y-20);
+  x.fillStyle="#2c3a32";x.fillRect(30,y,W-60,2);
+ });
+ y+=30;x.fillStyle="#2fbf71";x.fillRect(30,y,W-60,84);
+ x.fillStyle="#06120b";x.font="bold 32px "+F;
+ x.textAlign="right";x.fillText("الإجمالي",W-52,y+54);
+ x.textAlign="left";x.fillText(d.tot,52,y+54);
+ var by=H-40;
+ if(d.pay){x.fillStyle="#fff";x.font="22px "+F;x.textAlign="right";x.fillText("💳 الدفع: "+d.pay,W-40,by-70,W-80)}
+ x.fillStyle="#b4c2b9";x.font="22px "+F;x.textAlign="center";x.fillText("شكراً لتعاملكم معنا 🌷",W/2,by);
+}
+function saveBlob(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="invoice-"+(last?last.n:"")+".png";document.body.appendChild(a);a.click();a.remove()}
+$("dl").onclick=function(){$("cv").toBlob(saveBlob,"image/png")};
+$("img").onclick=function(){$("cv").toBlob(function(b){
+ var f=new File([b],"invoice.png",{type:"image/png"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){})}
+ else{saveBlob(b);$("img").textContent="تم حفظ الصورة، أرسلها من واتساب 📎"}
+ setTimeout(function(){$("img").textContent="إرسال كصورة 🖼️"},3000);
+},"image/png")};
+</script>
+</body>
+</html>
