@@ -79,7 +79,7 @@ canvas{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10p
 <div id="pw"><div class="card">
 <h2 style="margin-top:0">خلصت فواتيرك المجانية 🎉</h2>
 <p>شكلك شغّال كويس! رقّي لـ Pro وكمّل بدون حدود:</p>
-<div class="price">5$ <small style="font-size:14px;color:var(--mu)">/ شهرياً</small></div>
+<div class="price">7,000 ج.س <small style="font-size:14px;color:var(--mu)">/ شهرياً</small></div>
 <ul><li>فواتير غير محدودة</li><li>حفظ بيانات العملاء</li><li>إضافة شعارك وأرقام حسابك</li><li>سجل كامل للفواتير</li></ul>
 <a class="btn" id="up" target="_blank" rel="noopener">اشترك عبر واتساب</a>
 <button class="g" id="cl" type="button" style="width:100%;margin-top:8px">لاحقاً</button>
@@ -88,16 +88,18 @@ canvas{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10p
 <script>
 // ⚙️ غيّر الرقم لرقم واتساب بتاعك (بدون + أو أصفار)
 var MY_NUMBER="249929858096",FREE=3;
-// أكواد التفعيل: كل كود تبيعه لعميل واحد. بدّلها بأكوادك وأضف ما تشاء.
-var CODES=["PRO-7K2M","PRO-9Q4X","PRO-3D8R","PRO-5T6W","PRO-2H9Z"];
+// أكواد التفعيل مخزنة مشفّرة (hash). كل كود = شهر Pro واحد، ويُستخدم مرة واحدة على الجهاز.
+function hs(s){var a=0xdeadbeef,b=0x41c6ce57,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+var CODES=["iexjx25kvm","1l091bxes0l","c7lqri87kv","wnppc9k92b","i3qzafmzey","1fjd43jdfiu","1z2f247465s","15j5ssokt7x","1t7crhohors","2chd3e66032","2f0sznqcqmu","26o2nsufkih","1qz1thdmcbt","8c1f8wdj65","7v0uggpv2p","1vvk75kxa37","x6bthlf757","9zw9v2wbu6","1j1m8dsejac","3teb2pw5ym"];
 var $=function(i){return document.getElementById(i)};
 function get(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function J(k,d){try{return JSON.parse(get(k,""))||d}catch(e){return d}}
-var used=parseInt(get("used","0"))||0,isPro=get("pro","")==="1",hist=J("hist",[]),clients=J("clients",[]);
+var DAYS=30,DAY=864e5,until=parseInt(get("until","0"))||0;
+var used=parseInt(get("used","0"))||0,isPro=until>Date.now(),hist=J("hist",[]),clients=J("clients",[]);
 ["biz","logo","pay"].forEach(function(k){$(k).value=get(k,"")});
 function ui(){
- $("left").textContent=isPro?"Pro ⭐ بلا حدود":(used>=FREE?"انتهت المجانية":"متبقي "+(FREE-used)+" مجاناً");
+ $("left").textContent=isPro?"Pro ⭐ باقي "+Math.ceil((until-Date.now())/DAY)+" يوم":(until>0?"انتهى اشتراك Pro":(used>=FREE?"انتهت المجانية":"متبقي "+(FREE-used)+" مجاناً"));
  ["logo","pay"].forEach(function(k){$(k).disabled=!isPro;$(k).parentNode.classList.toggle("lock",!isPro)});
  $("act").style.display=isPro?"none":"block";
  $("cl_list").innerHTML=isPro?clients.map(function(c){return'<option value="'+c.replace(/"/g,"")+'">'}).join(""):"";
@@ -116,8 +118,11 @@ var last=null;function show(t,d){$("txt").textContent=t;last=d||null;$("cv").sty
 ui();
 $("ok").onclick=function(){
  var c=$("code").value.trim().toUpperCase();
- if(CODES.indexOf(c)>-1){isPro=true;set("pro","1");$("msg").textContent="";ui()}
- else $("msg").textContent="الكود غير صحيح، تأكد منه أو تواصل معنا.";
+ var k=hs(c),u=J("ucodes",[]);
+ if(CODES.indexOf(k)<0){$("msg").textContent="الكود غير صحيح، تأكد منه أو تواصل معنا.";return}
+ if(u.indexOf(k)>-1){$("msg").textContent="الكود ده استُخدم قبل كده.";return}
+ u.push(k);set("ucodes",JSON.stringify(u));
+ until=Math.max(until,Date.now())+DAYS*DAY;set("until",String(until));isPro=true;$("msg").textContent="";ui();
 };
 function addRow(){
  var d=document.createElement("div");d.className="row";
@@ -134,6 +139,7 @@ addRow();$("add").onclick=addRow;$("cur").onchange=calc;
 $("up").href="https://wa.me/"+MY_NUMBER+"?text="+encodeURIComponent("أريد الاشتراك في فاتورة واتساب Pro");
 $("cl").onclick=function(){$("pw").classList.remove("on")};
 $("gen").onclick=function(){
+ if(isPro&&until<=Date.now()){isPro=false;ui()}
  if(!isPro&&used>=FREE){$("pw").classList.add("on");return}
  var r=rows();if(!r.length){$("gen").textContent="أضف صنف بسعره أولاً";setTimeout(function(){$("gen").textContent="إنشاء الفاتورة"},1800);return}
  var c=$("cur").value,b=$("biz").value.trim()||"فاتورة",cli=$("cli").value.trim();set("biz",b);
@@ -163,33 +169,32 @@ $("cp").onclick=function(){
 $("wa").onclick=function(){location.href="https://wa.me/?text="+encodeURIComponent($("txt").textContent)};
 function draw(d){
  var W=800,R=60,n=d.rows.length,cv=$("cv"),x,F="Tahoma,Arial,sans-serif";
- var H=Math.max(820,560+(d.cli?63:0)+n*R);
+ var H=Math.max(520,386+(d.cli?63:0)+n*R+(d.pay?150:100));
  cv.width=W;cv.height=H;x=cv.getContext("2d");x.direction="rtl";
  x.fillStyle="#0f1713";x.fillRect(0,0,W,H);
  x.fillStyle="#1a251f";x.fillRect(0,0,W,140);
- x.fillStyle="#2fbf71";x.fillRect(0,140,W,6);
+ x.fillStyle="#2fbf71";x.fillRect(0,140,W,3);
  x.textAlign="right";x.fillStyle="#fff";x.font="bold 44px "+F;
  x.fillText((d.logo?d.logo+" ":"🧾 ")+d.b,W-40,72,W-80);
  x.fillStyle="#b4c2b9";x.font="22px "+F;x.fillText("فاتورة رقم "+d.n+"   •   "+d.dt,W-40,114);
  var y=205;
  if(d.cli){x.fillStyle="#b4c2b9";x.font="20px "+F;x.fillText("فاتورة إلى",W-40,y);y+=38;x.fillStyle="#fff";x.font="bold 30px "+F;x.fillText(d.cli,W-40,y,W-80);y+=25}
- y+=15;x.fillStyle="#1a251f";x.fillRect(30,y,W-60,52);
- x.fillStyle="#2fbf71";x.font="bold 21px "+F;
- x.textAlign="right";x.fillText("الصنف",W-48,y+35);
+ y+=15;x.fillStyle="#2fbf71";x.font="bold 21px "+F;
+ x.textAlign="right";x.fillText("الصنف",W-40,y+35);
  x.textAlign="center";x.fillText("الكمية",430,y+35);x.fillText("السعر",270,y+35);
- x.textAlign="left";x.fillText("المبلغ",50,y+35);
- y+=52;x.font="24px "+F;
+ x.textAlign="left";x.fillText("المبلغ",40,y+35);
+ x.fillRect(40,y+52,W-80,2);y+=52;x.font="24px "+F;
  d.rows.forEach(function(r){
   y+=R;x.fillStyle="#fff";
-  x.textAlign="right";x.fillText(r.n,W-48,y-20,280);
+  x.textAlign="right";x.fillText(r.n,W-40,y-20,280);
   x.textAlign="center";x.fillText(String(r.q),430,y-20);x.fillText(r.p.toLocaleString("ar-EG"),270,y-20);
-  x.textAlign="left";x.fillText((r.q*r.p).toLocaleString("ar-EG"),50,y-20);
-  x.fillStyle="#2c3a32";x.fillRect(30,y,W-60,2);
+  x.textAlign="left";x.fillText((r.q*r.p).toLocaleString("ar-EG"),40,y-20);
+  x.fillStyle="#2c3a32";x.fillRect(40,y,W-80,1);
  });
- y+=30;x.fillStyle="#2fbf71";x.fillRect(30,y,W-60,84);
+ y+=30;x.fillStyle="#2fbf71";x.fillRect(40,y,W-80,76);
  x.fillStyle="#06120b";x.font="bold 32px "+F;
- x.textAlign="right";x.fillText("الإجمالي",W-52,y+54);
- x.textAlign="left";x.fillText(d.tot,52,y+54);
+ x.textAlign="right";x.fillText("الإجمالي",W-60,y+49);
+ x.textAlign="left";x.fillText(d.tot,60,y+49);
  var by=H-40;
  if(d.pay){x.fillStyle="#fff";x.font="22px "+F;x.textAlign="right";x.fillText("💳 الدفع: "+d.pay,W-40,by-70,W-80)}
  x.fillStyle="#b4c2b9";x.font="22px "+F;x.textAlign="center";x.fillText("شكراً لتعاملكم معنا 🌷",W/2,by);
