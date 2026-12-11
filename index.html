@@ -41,25 +41,30 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .btns.s button{padding:6px 10px;font-size:13px;border-radius:8px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.th{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:6px;cursor:pointer}.th img{width:100%;display:block;border-radius:8px}.cap{font-size:12px;color:var(--mu);margin-top:4px;text-align:center}
 #dv{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:12px;z-index:20}#dv.on{display:flex}#dv .card{max-width:420px;margin:0;max-height:100%;overflow:auto}
+.chip{display:inline-block;border:1px solid var(--bd);border-radius:99px;padding:5px 12px;margin:0 0 6px 6px;font-size:13px;cursor:pointer;background:var(--bg)}
 </style>
 </head>
 <body>
 <main><div id="v1">
 <h1>🧾 فاتورة واتساب</h1>
 <p class="sub">اعمل فاتورة شكلها محترم وابعتها لعميلك في 10 ثواني <span class="badge" id="left"></span></p>
+<div class="btns s" style="margin-bottom:10px"><button class="g" id="gd" type="button">💸 الديون</button><button class="g" id="gi" type="button">🧾 فواتيري</button></div>
 
 <div class="card">
 <label>اسم نشاطك</label><input id="biz" placeholder="مثال: محل النور للأدوات المنزلية">
 <label>اسم العميل</label><input id="cli" list="cl_list" placeholder="مثال: أحمد محمد"><datalist id="cl_list"></datalist>
+<label>رقم واتساب العميل (للتذكير بالدين) <span class="pro">Pro</span></label><input id="ph" inputmode="tel" placeholder="مثال: 0912345678">
+<label>حالة الدفع <span class="pro">Pro</span></label><select id="st"><option value="paid">مدفوعة</option><option value="credit">آجل (دين)</option></select>
 <label>شعارك (إيموجي) <span class="pro">Pro</span></label><input id="logo" maxlength="4" placeholder="مثال: 🛒">
 <label>بيانات الدفع تظهر أسفل الفاتورة <span class="pro">Pro</span></label><input id="pay" placeholder="مثال: بنكك 123456 - باسم محمد">
 <label>العملة</label>
 <select id="cur"><option>ج.س</option><option>ج.م</option><option>ريال</option><option>دولار</option><option>درهم</option></select>
 </div>
 
+<div class="card"><b>أصنافي</b> <span class="pro">Pro</span><div id="pc" style="margin-top:8px"></div></div>
 <div class="card">
 <div id="items"></div>
-<button class="g" id="add" type="button">+ إضافة صنف</button>
+<div class="btns"><button class="g" id="add" type="button">+ إضافة صنف</button><button class="g" id="vo" type="button">🎤 اكتب بالصوت</button></div><div class="sub" id="vm" style="font-size:13px;margin:6px 0 0"></div>
 <div class="tot">الإجمالي: <span id="tot">0</span></div>
 <button id="gen" type="button" style="width:100%">إنشاء الفاتورة</button>
 </div>
@@ -81,6 +86,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="card" id="act"><label>عندك كود تفعيل Pro؟</label><div class="btns"><input id="code" placeholder="PRO-XXXX"><button id="ok" type="button" style="flex:0 0 auto">تفعيل</button></div><div id="msg" class="sub"></div></div>
 </div>
 <div id="pg2" style="display:none"><div class="btns" style="margin:8px 0"><button class="g" id="back" type="button" style="flex:0 0 auto;padding:6px 12px;font-size:13px">← رجوع</button></div><h1>🧾 فواتيري</h1><p class="sub">اضغط على أي فاتورة لعرضها وإرسالها</p><div class="grid" id="grid"></div></div>
+<div id="pg3" style="display:none"><div class="btns" style="margin:8px 0"><button class="g" id="back3" type="button" style="flex:0 0 auto;padding:6px 12px;font-size:13px">← رجوع</button></div><h1>💸 الديون</h1><p class="sub" id="dsum"></p><div id="dl3"></div></div>
 </main>
 <div id="dv"><div class="card"><img id="dimg" alt="" style="width:100%;border-radius:10px;margin-bottom:10px"><div class="btns s"><button id="dsend" type="button">إرسال كصورة</button><button class="g" id="dsave" type="button">حفظ</button><button class="g" id="dtx" type="button">إرسال كنص</button><button class="g" id="ddel" type="button" style="color:#ff7b7b;border-color:#ff7b7b">حذف</button><button class="g" id="dclose" type="button">إغلاق</button></div></div></div>
 
@@ -109,12 +115,13 @@ var $=function(i){return document.getElementById(i)};
 function get(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function J(k,d){try{return JSON.parse(get(k,""))||d}catch(e){return d}}
-var DAYS=30,DAY=864e5,until=parseInt(get("until","0"))||0;
+var prods=J("prods",[]),DAYS=30,DAY=864e5,until=parseInt(get("until","0"))||0;
 var used=parseInt(get("used","0"))||0,isPro=until>Date.now(),hist=J("hist",[]),clients=J("clients",[]);
 ["biz","logo","pay"].forEach(function(k){$(k).value=get(k,"")});
 function ui(){
  $("left").textContent=isPro?"Pro ⭐ باقي "+Math.ceil((until-Date.now())/DAY)+" يوم":(until>0?"انتهى اشتراك Pro":(used>=FREE?"انتهت المجانية":"متبقي "+(FREE-used)+" مجاناً"));
  ["logo","pay"].forEach(function(k){$(k).disabled=!isPro;$(k).parentNode.classList.toggle("lock",!isPro)});
+ ["ph","st"].forEach(function(k){$(k).disabled=!isPro});if(!isPro)$("st").value="paid";rp();
  $("act").style.display=isPro?"none":"block";
  $("cl_list").innerHTML=isPro?clients.map(function(c){return'<option value="'+c.replace(/"/g,"")+'">'}).join(""):"";
  var h=$("hist");
@@ -162,6 +169,7 @@ $("cl").onclick=function(){$("pw").classList.remove("on");$("s1").style.display=
 $("gen").onclick=function(){
  if(isPro&&until<=Date.now()){isPro=false;ui()}
  if(!isPro&&used>=FREE){$("pw").classList.add("on");return}
+ if(isPro&&$("st").value==="credit"&&!$("cli").value.trim()){$("gen").textContent="اكتب اسم العميل للآجل";setTimeout(function(){$("gen").textContent="إنشاء الفاتورة"},1800);return}
  var r=rows();if(!r.length){$("gen").textContent="أضف صنف بسعره أولاً";setTimeout(function(){$("gen").textContent="إنشاء الفاتورة"},1800);return}
  var c=$("cur").value,b=$("biz").value.trim()||"فاتورة",cli=$("cli").value.trim();set("biz",b);
  var n=String(used+1).padStart(3,"0"),dt=new Date().toLocaleDateString("ar-EG"),tt=total().toLocaleString("ar-EG")+" "+c;
@@ -172,12 +180,14 @@ $("gen").onclick=function(){
  r.forEach(function(x){t+="• "+x.n+" × "+x.q+" = "+(x.q*x.p).toLocaleString("ar-EG")+" "+c+"\n"});
  t+="────────────\n💰 *الإجمالي: "+tt+"*\n";
  if(isPro&&$("pay").value.trim()){t+="💳 الدفع: "+$("pay").value.trim()+"\n"}
+ if(isPro&&$("st").value==="credit")t+="⏳ *آجل: لم يُدفع بعد*\n";
  t+="شكراً لتعاملكم معنا 🌷";
- var D={b:b,logo:isPro?$("logo").value.trim():"",n:n,dt:dt,cli:cli,rows:r,c:c,tot:tt,pay:isPro?$("pay").value.trim():""};
+ var D={b:b,logo:isPro?$("logo").value.trim():"",n:n,dt:dt,cli:cli,rows:r,c:c,tot:tt,pay:isPro?$("pay").value.trim():"",st:isPro?$("st").value:"paid"};
  used++;set("used",String(used));
  if(isPro){
   set("logo",$("logo").value);set("pay",$("pay").value);
-  hist.push({n:n,cli:cli,tot:tt,text:t,d:D});if(hist.length>100)hist.shift();set("hist",JSON.stringify(hist));
+  hist.push({n:n,cli:cli,tot:tt,text:t,d:D,amt:total(),st:$("st").value,ph:nph($("ph").value),c:c});
+  r.forEach(function(x){var f=prods.filter(function(p){return p.n===x.n})[0];if(f)f.p=x.p;else prods.push({n:x.n,p:x.p})});if(prods.length>60)prods=prods.slice(-60);set("prods",JSON.stringify(prods));if(hist.length>100)hist.shift();set("hist",JSON.stringify(hist));
   if(cli&&clients.indexOf(cli)<0){clients.push(cli);set("clients",JSON.stringify(clients))}
  }
  ui();show(t,D);
@@ -208,7 +218,7 @@ function draw(d,c){
  x.fillText((d.logo?d.logo+" ":"🧾 ")+d.b,R,y+72,CW-56);
  x.font="22px "+F;
  var px=R;
- [("فاتورة رقم "+d.n),d.dt].forEach(function(t){
+ [("فاتورة رقم "+d.n),d.dt].concat(d.st==="credit"?["⏳ آجل"]:[]).forEach(function(t){
   var w=x.measureText(t).width+36;
   rr(x,px-w,y+100,w,42,21,null,BD,2);
   x.fillStyle=MU;x.textAlign="center";x.fillText(t,px-w/2,y+129);
@@ -258,7 +268,7 @@ $("img").onclick=function(){$("cv").toBlob(function(b){
  setTimeout(function(){$("img").textContent="إرسال كصورة 🖼️"},3000);
 },"image/png")};
 var oc=document.createElement("canvas"),cur=null;
-function route(){var on=location.hash==="#invoices"&&isPro;$("v1").style.display=on?"none":"block";$("pg2").style.display=on?"block":"none";window.scrollTo(0,0);if(on)renderList()}
+function route(){var h=location.hash,A=isPro&&h==="#invoices",B=isPro&&h==="#debts";$("v1").style.display=(A||B)?"none":"block";$("pg2").style.display=A?"block":"none";$("pg3").style.display=B?"block":"none";window.scrollTo(0,0);if(A)renderList();if(B)renderDebts()}
 function renderList(){var g=$("grid");g.innerHTML="";var a=hist.slice().reverse().slice(0,40);
  if(!a.length){g.innerHTML='<p class="sub">لا فواتير بعد.</p>';return}
  a.forEach(function(it){if(!it.d)return;draw(it.d,oc);
@@ -280,6 +290,59 @@ $("ddel").onclick=function(){
  hist=hist.filter(function(h){return h!==cur});set("hist",JSON.stringify(hist));
  dArm=null;cur=null;$("ddel").textContent="حذف";$("dv").classList.remove("on");ui();renderList();
 };
+function nph(x){x=(x||"").replace(/\D/g,"");if(x.indexOf("00")===0)x=x.slice(2);else if(x.charAt(0)==="0")x="249"+x.slice(1);return x}
+function rp(){var c=$("pc");if(!isPro){c.innerHTML='<p class="sub">🔒 احفظ أصنافك وأسعارك مرة واحدة واضغط الصنف بدل ما تكتبه كل مرة.</p>';return}
+ if(!prods.length){c.innerHTML='<p class="sub">أصنافك تُحفظ هنا تلقائياً بعد أول فاتورة.</p>';return}
+ c.innerHTML="";prods.forEach(function(p,ix){var b=document.createElement("span");b.className="chip";b.textContent=p.n+" · "+p.p;b.onclick=function(){addRowV(p.n,1,p.p)};
+  var x=document.createElement("span");x.textContent=" ✕";x.onclick=function(e){e.stopPropagation();prods.splice(ix,1);set("prods",JSON.stringify(prods));rp()};b.appendChild(x);c.appendChild(b)})}
+function addRowV(n,q,p){var rs=$("items").children;for(var i=rs.length-1;i>=0;i--){var r=rs[i];if(!r.querySelector(".n").value.trim()&&!r.querySelector(".p").value)r.remove()}
+ addRow();var l=$("items").lastChild;l.querySelector(".n").value=n;l.querySelector(".q").value=q;l.querySelector(".p").value=p;calc()}
+var ON={واحد:1,واحدة:1,اتنين:2,اثنين:2,إثنين:2,اثنان:2,تلاتة:3,ثلاثة:3,ثلاث:3,تلات:3,اربعة:4,أربعة:4,اربع:4,أربع:4,خمسة:5,خمس:5,ستة:6,ست:6,سبعة:7,سبع:7,تمانية:8,ثمانية:8,تمان:8,ثماني:8,تسعة:9,تسع:9,عشرة:10,عشر:10,احداشر:11,اتناشر:12,عشرين:20,تلاتين:30,ثلاثين:30,اربعين:40,أربعين:40,خمسين:50,ستين:60,سبعين:70,تمانين:80,ثمانين:80,تسعين:90,مية:100,ميه:100,مائة:100,مئة:100,ميتين:200,مئتين:200,مائتين:200,تلتمية:300,ثلاثمائة:300,ثلاثمية:300,ربعمية:400,أربعمائة:400,اربعمية:400,خمسمية:500,خمسمائة:500,ستمية:600,ستمائة:600,سبعمية:700,سبعمائة:700,تمنمية:800,ثمانمائة:800,ثمنمية:800,تسعمية:900,تسعمائة:900},KW={الف:1000,ألف:1000,الاف:1000,آلاف:1000,ألفين:2000,الفين:2000},UN={كيلو:1,كيلوجرام:1,جرام:1,كيس:1,حبة:1,حبات:1,علبة:1,قطعة:1,لتر:1,دزينة:1,ربطة:1},CN={في:1,سعر:1,بسعر:1,ب:1,"×":1,x:1,جنيه:1,جنية:1,ج:1,و:1};
+function pnum(t){if(/^\d+(\.\d+)?$/.test(t))return{k:"d",v:+t};var s=t.replace(/^[بو]/,""),sep=t.charAt(0)==="ب";
+ if(ON[t]!==undefined)return{k:"w",v:ON[t]};if(KW[t]!==undefined)return{k:"k",v:KW[t]};
+ if(ON[s]!==undefined)return{k:"w",v:ON[s],sep:sep};if(KW[s]!==undefined)return{k:"k",v:KW[s],sep:sep};return null}
+function comb(a){var tot=0,cur=0;a.forEach(function(x){if(x.k==="k"){tot+=(cur||1)*x.v;cur=0}else cur+=x.v});return tot+cur}
+function pv(t){
+ t=t.replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c)}).replace(/ـ/g,"").replace(/[،,]/g," ").replace(/ب(?=\d)/g,"ب ").trim();
+ var w=t.split(/\s+/).filter(Boolean),out=[],nm=[],gs=[],parts=[],prev="";
+ function push(){if(nm.length){var q=1,p=0;if(gs.length>=2){q=gs[0];p=gs[1]}else if(gs.length===1)p=gs[0];out.push({n:nm.join(" "),q:q,p:p})}nm=[];gs=[];parts=[];prev=""}
+ w.forEach(function(tok){
+  var n=pnum(tok);
+  if(n){if(n.k==="d"){gs.push(n.v);prev="d";parts=[]}
+   else if(prev==="w"&&!n.sep){parts.push(n);gs[gs.length-1]=comb(parts)}
+   else{parts=[n];gs.push(comb(parts));prev="w"}return}
+  if(UN[tok]&&gs.length){prev="c";return}
+  if(CN[tok]){if(tok!=="و")prev="c";return}
+  if(gs.length)push();
+  nm.push(tok.length>2&&tok.charAt(0)==="و"?tok.slice(1):tok);prev="n"});
+ push();return out}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function listen(lang){var r=new SR();r.lang=lang;r.interimResults=false;
+ r.onresult=function(e){var t=e.results[0][0].transcript,o=pv(t);$("vm").textContent="سمعت: "+t+(o.length?" — راجع الأصناف وصحّحها لو لزم":" — ما قدرت أفهم الأصناف، جرّب تاني");o.forEach(function(x){addRowV(x.n,x.q,x.p)})};
+ r.onerror=function(ev){if(ev.error==="language-not-supported"&&lang!=="ar-SA"){listen("ar-SA");return}$("vm").textContent=ev.error==="not-allowed"?"اسمح للمتصفح باستخدام الميكروفون":"ما سمعت كويس، جرّب تاني"};
+ r.onend=function(){$("vo").textContent="🎤 اكتب بالصوت"};$("vo").textContent="🎙️ اتكلم الآن...";r.start()}
+$("vo").onclick=function(){if(!SR){$("vm").textContent="الكتابة بالصوت تعمل في Chrome على أندرويد";return}$("vm").textContent="قل مثلاً: سكر اتنين بألف وخمسمية، زيت واحد بأربعة آلاف";listen("ar-SD")};
+$("gd").onclick=function(){if(!isPro){$("pw").classList.add("on");return}location.hash="debts"};
+$("gi").onclick=function(){if(!isPro){$("pw").classList.add("on");return}location.hash="invoices"};
+$("back3").onclick=function(){location.hash=""};
+$("cli").onchange=function(){var f=hist.slice().reverse().filter(function(h){return h.cli===$("cli").value.trim()&&h.ph})[0];if(f&&!$("ph").value)$("ph").value=f.ph};
+function renderDebts(){var m={},el=$("dl3");el.innerHTML="";
+ hist.forEach(function(h){if(h.st==="credit"&&!h.paid){var k=h.cli+"|"+(h.c||"");var g=m[k]=m[k]||{cli:h.cli,c:h.c||"",ph:"",sum:0,list:[]};g.sum+=h.amt||0;if(h.ph)g.ph=h.ph;g.list.push(h)}});
+ var ks=Object.keys(m),tc={};
+ if(!ks.length){$("dsum").textContent="";el.innerHTML='<p class="sub">لا ديون مسجلة 🎉 اختر "آجل" عند إنشاء فاتورة لزبون لم يدفع بعد.</p>';return}
+ ks.forEach(function(k){tc[m[k].c]=(tc[m[k].c]||0)+m[k].sum});
+ $("dsum").textContent="مستحق لك: "+Object.keys(tc).map(function(c){return tc[c].toLocaleString("ar-EG")+" "+c}).join(" · ");
+ ks.forEach(function(k){var g=m[k],d=document.createElement("div");d.className="card";
+  var b=document.createElement("b");b.textContent=g.cli;d.appendChild(b);
+  var t=document.createElement("div");t.className="tot";t.style.fontSize="18px";t.style.margin="6px 0";t.textContent=g.sum.toLocaleString("ar-EG")+" "+g.c;d.appendChild(t);
+  var q=document.createElement("div");q.className="sub";q.textContent=g.list.length+" فاتورة غير مدفوعة"+(g.ph?"":" · لا يوجد رقم واتساب، ستختار جهة الاتصال بنفسك");d.appendChild(q);
+  var bs=document.createElement("div");bs.className="btns s";
+  var r=document.createElement("button");r.type="button";r.textContent="📲 ذكّره";
+  r.onclick=function(){openWA(g.ph,"السلام عليكم "+g.cli+" 🌷\nتذكير ودّي بمبلغ مستحق لـ "+(get("biz","")||"محلنا")+": "+g.sum.toLocaleString("ar-EG")+" "+g.c+" ("+g.list.length+" فاتورة).\nنرجو التكرم بالسداد، وشكراً لتعاملكم معنا.")};
+  var p=document.createElement("button");p.type="button";p.className="g";p.textContent="✅ تم السداد";
+  p.onclick=function(){if(!p.dataset.a){p.dataset.a=1;p.textContent="اضغط للتأكيد";setTimeout(function(){p.dataset.a="";p.textContent="✅ تم السداد"},3000);return}
+   g.list.forEach(function(h){h.paid=true});set("hist",JSON.stringify(hist));renderDebts()};
+  bs.appendChild(r);bs.appendChild(p);d.appendChild(bs);el.appendChild(d)})}
 window.onhashchange=route;route();
 </script>
 </body>
