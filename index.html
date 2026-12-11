@@ -65,6 +65,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </div>
 
 <div class="card" id="out" style="display:none">
+<div class="btns s" style="margin-bottom:8px;justify-content:flex-start"><button class="g" id="xo" type="button" style="flex:0 0 auto">✕ إغلاق</button></div>
 <canvas id="cv" width="800" height="600"></canvas>
 <pre id="txt" style="display:none"></pre>
 <div class="btns s">
@@ -81,7 +82,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </div>
 <div id="pg2" style="display:none"><div class="btns" style="margin:8px 0"><button class="g" id="back" type="button" style="flex:0 0 auto;padding:6px 12px;font-size:13px">← رجوع</button></div><h1>🧾 فواتيري</h1><p class="sub">اضغط على أي فاتورة لعرضها وإرسالها</p><div class="grid" id="grid"></div></div>
 </main>
-<div id="dv"><div class="card"><img id="dimg" alt="" style="width:100%;border-radius:10px;margin-bottom:10px"><div class="btns s"><button id="dsend" type="button">إرسال كصورة</button><button class="g" id="dsave" type="button">حفظ</button><button class="g" id="dtx" type="button">إرسال كنص</button><button class="g" id="dclose" type="button">إغلاق</button></div></div></div>
+<div id="dv"><div class="card"><img id="dimg" alt="" style="width:100%;border-radius:10px;margin-bottom:10px"><div class="btns s"><button id="dsend" type="button">إرسال كصورة</button><button class="g" id="dsave" type="button">حفظ</button><button class="g" id="dtx" type="button">إرسال كنص</button><button class="g" id="ddel" type="button" style="color:#ff7b7b;border-color:#ff7b7b">حذف</button><button class="g" id="dclose" type="button">إغلاق</button></div></div></div>
 
 <div id="pw"><div class="card">
 <h2 style="margin-top:0">خلصت فواتيرك المجانية 🎉</h2>
@@ -264,13 +265,21 @@ function renderList(){var g=$("grid");g.innerHTML="";var a=hist.slice().reverse(
   var t=document.createElement("div");t.className="th";var im=document.createElement("img");im.src=oc.toDataURL("image/jpeg",.6);
   var c=document.createElement("div");c.className="cap";c.textContent="#"+it.n+" · "+(it.cli||"بدون اسم");
   t.appendChild(im);t.appendChild(c);
-  t.onclick=function(){cur=it;last=it.d;draw(it.d);$("dimg").src=$("cv").toDataURL("image/png");$("dv").classList.add("on")};
+  t.onclick=function(){cur=it;dArm=null;$("ddel").textContent="حذف";last=it.d;draw(it.d);$("dimg").src=$("cv").toDataURL("image/png");$("dv").classList.add("on")};
   g.appendChild(t)})}
 $("back").onclick=function(){location.hash=""};
 $("dclose").onclick=function(){$("dv").classList.remove("on")};
 $("dsend").onclick=function(){if(cur){last=cur.d;draw(cur.d);$("img").click()}};
 $("dsave").onclick=function(){if(cur){last=cur.d;draw(cur.d);$("dl").click()}};
 $("dtx").onclick=function(){if(cur)openWA("",cur.text)};
+var dArm=null;
+$("xo").onclick=function(){$("out").style.display="none"};
+$("ddel").onclick=function(){
+ if(!cur)return;
+ if(dArm!==cur){var me=cur;dArm=cur;$("ddel").textContent="اضغط للتأكيد";setTimeout(function(){if(dArm===me){dArm=null;$("ddel").textContent="حذف"}},3000);return}
+ hist=hist.filter(function(h){return h!==cur});set("hist",JSON.stringify(hist));
+ dArm=null;cur=null;$("ddel").textContent="حذف";$("dv").classList.remove("on");ui();renderList();
+};
 window.onhashchange=route;route();
 </script>
 </body>
