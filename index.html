@@ -37,6 +37,7 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 40px #0f171
 select option{background:#1a251f;color:#fff}
 label{color:#e6eee9}.sub{color:#cfdbd3}
 canvas{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px;background:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -81,7 +82,13 @@ canvas{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10p
 <p>شكلك شغّال كويس! رقّي لـ Pro وكمّل بدون حدود:</p>
 <div class="price">7,000 ج.س <small style="font-size:14px;color:var(--mu)">/ شهرياً</small></div>
 <ul><li>فواتير غير محدودة</li><li>حفظ بيانات العملاء</li><li>إضافة شعارك وأرقام حسابك</li><li>سجل كامل للفواتير</li></ul>
-<a class="btn" id="up" target="_blank" rel="noopener">اشترك عبر واتساب</a>
+<div id="s1"><button id="go" type="button" style="width:100%">اشترك الآن</button></div>
+<div id="s2" style="display:none">
+<div class="card" style="background:var(--bg);margin-bottom:8px"><div>حوّل <b>7,000 ج.س</b> إلى:</div><div id="acc" style="font-weight:800;margin:6px 0"></div><button class="g" id="cpa" type="button" style="width:100%">نسخ رقم الحساب</button></div>
+<label>بعد التحويل اكتب رقم العملية أو الإيصال</label><input id="ref" placeholder="مثال: 123456789">
+<button id="up" type="button" style="width:100%;margin-top:8px" disabled>أرسل الإيصال عبر واتساب</button>
+<div class="sub" style="font-size:13px">يتفتح واتساب بعد ما تكتب رقم العملية، وتقدر ترفق صورة الإيصال هناك.</div>
+</div>
 <button class="g" id="cl" type="button" style="width:100%;margin-top:8px">لاحقاً</button>
 </div></div>
 
@@ -136,8 +143,15 @@ function rows(){return Array.prototype.map.call($("items").children,function(r){
 function total(){return rows().reduce(function(s,x){return s+x.q*x.p},0)}
 function calc(){$("tot").textContent=total().toLocaleString("ar-EG")+" "+$("cur").value}
 addRow();$("add").onclick=addRow;$("cur").onchange=calc;
-$("up").href="https://wa.me/"+MY_NUMBER+"?text="+encodeURIComponent("أريد الاشتراك في فاتورة واتساب Pro");
-$("cl").onclick=function(){$("pw").classList.remove("on")};
+// ⚙️ بيانات حسابك اللي يحوّل ليه العميل — عدّل الثلاثة دي
+var BANK="بنكك",ACC_NO="7754008",ACC_NAME="عبدالحميد بشير مك الجبل";
+$("acc").textContent=BANK+" — "+ACC_NO+" — باسم "+ACC_NAME;
+$("go").onclick=function(){$("s1").style.display="none";$("s2").style.display="block"};
+$("cpa").onclick=function(){try{navigator.clipboard.writeText(ACC_NO).then(function(){$("cpa").textContent="تم النسخ ✓"})}catch(e){}setTimeout(function(){$("cpa").textContent="نسخ رقم الحساب"},1800)};
+$("ref").oninput=function(){$("up").disabled=$("ref").value.trim().length<4};
+$("up").onclick=function(){var r=$("ref").value.trim();if(r.length<4)return;
+ openWA(MY_NUMBER,"أريد تفعيل فاتورة واتساب Pro\nحوّلت 7,000 ج.س\nرقم العملية: "+r)};
+$("cl").onclick=function(){$("pw").classList.remove("on");$("s1").style.display="block";$("s2").style.display="none"};
 $("gen").onclick=function(){
  if(isPro&&until<=Date.now()){isPro=false;ui()}
  if(!isPro&&used>=FREE){$("pw").classList.add("on");return}
@@ -166,38 +180,67 @@ $("cp").onclick=function(){
  try{navigator.clipboard.writeText(t).then(function(){$("cp").textContent="تم النسخ ✓"})}catch(e){}
  setTimeout(function(){$("cp").textContent="نسخ"},1800);
 };
-$("wa").onclick=function(){location.href="https://wa.me/?text="+encodeURIComponent($("txt").textContent)};
+$("wa").onclick=function(){openWA("",$("txt").textContent)};
+function openWA(p,t){
+ var q="text="+encodeURIComponent(t),mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ var web="https://wa.me/"+(p||"")+"?"+q,app="whatsapp://send?"+(p?"phone="+p+"&":"")+q;
+ if(mob){var tm=setTimeout(function(){if(!document.hidden)location.href=web},1500);
+  document.addEventListener("visibilitychange",function(){clearTimeout(tm)},{once:true});location.href=app}
+ else location.href=web;
+}
+function rr(x,a,b,w,h,r,f,s,lw){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||2;x.stroke()}}
 function draw(d){
- var W=800,R=60,n=d.rows.length,cv=$("cv"),x,F="Tahoma,Arial,sans-serif";
- var H=Math.max(520,386+(d.cli?63:0)+n*R+(d.pay?150:100));
+ var W=800,M=30,CW=W-2*M,R=W-M-28,L=M+28,n=d.rows.length,cv=$("cv"),x,F="Tahoma,Arial,sans-serif";
+ var G="#2fbf71",BD="#33463b",CD="#1a251f",MU="#b4c2b9",hH=170,cH=100,iH=62+n*64+18,tH=110,pH=100;
+ var bottom=M+hH+16+(d.cli?cH+16:0)+iH+16+tH+(d.pay?pH+16:0),H=bottom+80;
  cv.width=W;cv.height=H;x=cv.getContext("2d");x.direction="rtl";
  x.fillStyle="#0f1713";x.fillRect(0,0,W,H);
- x.fillStyle="#1a251f";x.fillRect(0,0,W,140);
- x.fillStyle="#2fbf71";x.fillRect(0,140,W,3);
- x.textAlign="right";x.fillStyle="#fff";x.font="bold 44px "+F;
- x.fillText((d.logo?d.logo+" ":"🧾 ")+d.b,W-40,72,W-80);
- x.fillStyle="#b4c2b9";x.font="22px "+F;x.fillText("فاتورة رقم "+d.n+"   •   "+d.dt,W-40,114);
- var y=205;
- if(d.cli){x.fillStyle="#b4c2b9";x.font="20px "+F;x.fillText("فاتورة إلى",W-40,y);y+=38;x.fillStyle="#fff";x.font="bold 30px "+F;x.fillText(d.cli,W-40,y,W-80);y+=25}
- y+=15;x.fillStyle="#2fbf71";x.font="bold 21px "+F;
- x.textAlign="right";x.fillText("الصنف",W-40,y+35);
- x.textAlign="center";x.fillText("الكمية",430,y+35);x.fillText("السعر",270,y+35);
- x.textAlign="left";x.fillText("المبلغ",40,y+35);
- x.fillRect(40,y+52,W-80,2);y+=52;x.font="24px "+F;
- d.rows.forEach(function(r){
-  y+=R;x.fillStyle="#fff";
-  x.textAlign="right";x.fillText(r.n,W-40,y-20,280);
-  x.textAlign="center";x.fillText(String(r.q),430,y-20);x.fillText(r.p.toLocaleString("ar-EG"),270,y-20);
-  x.textAlign="left";x.fillText((r.q*r.p).toLocaleString("ar-EG"),40,y-20);
-  x.fillStyle="#2c3a32";x.fillRect(40,y,W-80,1);
+ var y=M;
+ rr(x,M,y,CW,hH,24,CD,BD,2);
+ x.textAlign="right";x.fillStyle="#fff";x.font="bold 42px "+F;
+ x.fillText((d.logo?d.logo+" ":"🧾 ")+d.b,R,y+72,CW-56);
+ x.font="22px "+F;
+ var px=R;
+ [("فاتورة رقم "+d.n),d.dt].forEach(function(t){
+  var w=x.measureText(t).width+36;
+  rr(x,px-w,y+100,w,42,21,null,BD,2);
+  x.fillStyle=MU;x.textAlign="center";x.fillText(t,px-w/2,y+129);
+  px-=w+12;
  });
- y+=30;x.fillStyle="#2fbf71";x.fillRect(40,y,W-80,76);
- x.fillStyle="#06120b";x.font="bold 32px "+F;
- x.textAlign="right";x.fillText("الإجمالي",W-60,y+49);
- x.textAlign="left";x.fillText(d.tot,60,y+49);
- var by=H-40;
- if(d.pay){x.fillStyle="#fff";x.font="22px "+F;x.textAlign="right";x.fillText("💳 الدفع: "+d.pay,W-40,by-70,W-80)}
- x.fillStyle="#b4c2b9";x.font="22px "+F;x.textAlign="center";x.fillText("شكراً لتعاملكم معنا 🌷",W/2,by);
+ y+=hH+16;
+ if(d.cli){
+  rr(x,M,y,CW,cH,24,CD,BD,2);
+  x.textAlign="right";x.fillStyle=MU;x.font="20px "+F;x.fillText("فاتورة إلى",R,y+36);
+  x.fillStyle="#fff";x.font="bold 30px "+F;x.fillText(d.cli,R,y+76,CW-56);
+  y+=cH+16;
+ }
+ rr(x,M,y,CW,iH,24,CD,BD,2);
+ x.fillStyle=G;x.font="bold 20px "+F;
+ x.textAlign="right";x.fillText("الصنف",R,y+42);
+ x.textAlign="center";x.fillText("الكمية",430,y+42);x.fillText("السعر",275,y+42);
+ x.textAlign="left";x.fillText("المبلغ",L,y+42);
+ x.fillStyle=BD;x.fillRect(L,y+62,CW-56,1);
+ x.font="24px "+F;
+ d.rows.forEach(function(r,i){
+  var by=y+62+64*(i+1);
+  x.fillStyle="#fff";
+  x.textAlign="right";x.fillText(r.n,R,by-22,250);
+  x.textAlign="center";x.fillText(String(r.q),430,by-22);x.fillText(r.p.toLocaleString("ar-EG"),275,by-22);
+  x.textAlign="left";x.fillText((r.q*r.p).toLocaleString("ar-EG"),L,by-22);
+  if(i<n-1){x.fillStyle=BD;x.fillRect(L,by,CW-56,1)}
+ });
+ y+=iH+16;
+ rr(x,M,y,CW,tH,24,CD,G,3);
+ x.textAlign="right";x.fillStyle=MU;x.font="26px "+F;x.fillText("الإجمالي",R,y+66);
+ x.textAlign="left";x.fillStyle=G;x.font="bold 46px "+F;x.fillText(d.tot,L,y+70,420);
+ y+=tH+16;
+ if(d.pay){
+  rr(x,M,y,CW,pH,24,CD,BD,2);
+  x.textAlign="right";x.fillStyle=MU;x.font="20px "+F;x.fillText("بيانات الدفع",R,y+36);
+  x.fillStyle="#fff";x.font="24px "+F;x.fillText("💳 "+d.pay,R,y+74,CW-56);
+  y+=pH+16;
+ }
+ x.fillStyle=MU;x.font="22px "+F;x.textAlign="center";x.fillText("شكراً لتعاملكم معنا 🌷",W/2,bottom+50);
 }
 function saveBlob(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="invoice-"+(last?last.n:"")+".png";document.body.appendChild(a);a.click();a.remove()}
 $("dl").onclick=function(){$("cv").toBlob(saveBlob,"image/png")};
