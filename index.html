@@ -38,10 +38,13 @@ select option{background:#1a251f;color:#fff}
 label{color:#e6eee9}.sub{color:#cfdbd3}
 canvas{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px;background:#fff}
 button:disabled{opacity:.4;cursor:not-allowed}
+.btns.s button{padding:6px 10px;font-size:13px;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.th{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:6px;cursor:pointer}.th img{width:100%;display:block;border-radius:8px}.cap{font-size:12px;color:var(--mu);margin-top:4px;text-align:center}
+#dv{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:12px;z-index:20}#dv.on{display:flex}#dv .card{max-width:420px;margin:0;max-height:100%;overflow:auto}
 </style>
 </head>
 <body>
-<main>
+<main><div id="v1">
 <h1>🧾 فاتورة واتساب</h1>
 <p class="sub">اعمل فاتورة شكلها محترم وابعتها لعميلك في 10 ثواني <span class="badge" id="left"></span></p>
 
@@ -64,18 +67,21 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="card" id="out" style="display:none">
 <canvas id="cv" width="800" height="600"></canvas>
 <pre id="txt" style="display:none"></pre>
-<div class="btns">
+<div class="btns s">
 <button id="img" type="button">إرسال كصورة 🖼️</button>
 <button id="dl" type="button" class="g">حفظ الصورة</button>
 </div>
-<div class="btns" style="margin-top:8px">
+<div class="btns s" style="margin-top:6px">
 <button id="wa" type="button" class="g">إرسال كنص واتساب</button>
 <button id="cp" type="button" class="g">نسخ النص</button>
 </div>
 </div>
 <div class="card"><b>سجل الفواتير</b> <span class="pro">Pro</span><div id="hist"></div></div>
 <div class="card" id="act"><label>عندك كود تفعيل Pro؟</label><div class="btns"><input id="code" placeholder="PRO-XXXX"><button id="ok" type="button" style="flex:0 0 auto">تفعيل</button></div><div id="msg" class="sub"></div></div>
+</div>
+<div id="pg2" style="display:none"><div class="btns" style="margin:8px 0"><button class="g" id="back" type="button" style="flex:0 0 auto;padding:6px 12px;font-size:13px">← رجوع</button></div><h1>🧾 فواتيري</h1><p class="sub">اضغط على أي فاتورة لعرضها وإرسالها</p><div class="grid" id="grid"></div></div>
 </main>
+<div id="dv"><div class="card"><img id="dimg" alt="" style="width:100%;border-radius:10px;margin-bottom:10px"><div class="btns s"><button id="dsend" type="button">إرسال كصورة</button><button class="g" id="dsave" type="button">حفظ</button><button class="g" id="dtx" type="button">إرسال كنص</button><button class="g" id="dclose" type="button">إغلاق</button></div></div></div>
 
 <div id="pw"><div class="card">
 <h2 style="margin-top:0">خلصت فواتيرك المجانية 🎉</h2>
@@ -118,10 +124,10 @@ function ui(){
   var d=document.createElement("div");d.className="h";
   d.innerHTML="<span>#"+x.n+" · "+(x.cli||"بدون اسم")+" · "+x.tot+"</span>";
   var b=document.createElement("button");b.className="g";b.textContent="عرض";
-  b.onclick=function(){show(x.text,x.d)};d.appendChild(b);h.appendChild(d);
+  b.onclick=function(){location.hash="invoices"};d.appendChild(b);h.appendChild(d);
  });
 }
-var last=null;function show(t,d){$("txt").textContent=t;last=d||null;$("cv").style.display=d?"block":"none";if(d)draw(d);$("img").style.display=$("dl").style.display=d?"":"none";$("out").style.display="block";$("out").scrollIntoView({behavior:"smooth"})}
+var last=null;function show(t,d){$("txt").textContent=t;last=d||null;$("cv").style.display="none";$("txt").style.display="block";if(d)draw(d);$("img").style.display=$("dl").style.display=d?"":"none";$("out").style.display="block";$("out").scrollIntoView({behavior:"smooth"})}
 ui();
 $("ok").onclick=function(){
  var c=$("code").value.trim().toUpperCase();
@@ -189,8 +195,8 @@ function openWA(p,t){
  else location.href=web;
 }
 function rr(x,a,b,w,h,r,f,s,lw){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||2;x.stroke()}}
-function draw(d){
- var W=800,M=30,CW=W-2*M,R=W-M-28,L=M+28,n=d.rows.length,cv=$("cv"),x,F="Tahoma,Arial,sans-serif";
+function draw(d,c){
+ var W=800,M=30,CW=W-2*M,R=W-M-28,L=M+28,n=d.rows.length,cv=c||$("cv"),x,F="Tahoma,Arial,sans-serif";
  var G="#2fbf71",BD="#33463b",CD="#1a251f",MU="#b4c2b9",hH=170,cH=100,iH=62+n*64+18,tH=110,pH=100;
  var bottom=M+hH+16+(d.cli?cH+16:0)+iH+16+tH+(d.pay?pH+16:0),H=bottom+80;
  cv.width=W;cv.height=H;x=cv.getContext("2d");x.direction="rtl";
@@ -250,6 +256,22 @@ $("img").onclick=function(){$("cv").toBlob(function(b){
  else{saveBlob(b);$("img").textContent="تم حفظ الصورة، أرسلها من واتساب 📎"}
  setTimeout(function(){$("img").textContent="إرسال كصورة 🖼️"},3000);
 },"image/png")};
+var oc=document.createElement("canvas"),cur=null;
+function route(){var on=location.hash==="#invoices"&&isPro;$("v1").style.display=on?"none":"block";$("pg2").style.display=on?"block":"none";window.scrollTo(0,0);if(on)renderList()}
+function renderList(){var g=$("grid");g.innerHTML="";var a=hist.slice().reverse().slice(0,40);
+ if(!a.length){g.innerHTML='<p class="sub">لا فواتير بعد.</p>';return}
+ a.forEach(function(it){if(!it.d)return;draw(it.d,oc);
+  var t=document.createElement("div");t.className="th";var im=document.createElement("img");im.src=oc.toDataURL("image/jpeg",.6);
+  var c=document.createElement("div");c.className="cap";c.textContent="#"+it.n+" · "+(it.cli||"بدون اسم");
+  t.appendChild(im);t.appendChild(c);
+  t.onclick=function(){cur=it;last=it.d;draw(it.d);$("dimg").src=$("cv").toDataURL("image/png");$("dv").classList.add("on")};
+  g.appendChild(t)})}
+$("back").onclick=function(){location.hash=""};
+$("dclose").onclick=function(){$("dv").classList.remove("on")};
+$("dsend").onclick=function(){if(cur){last=cur.d;draw(cur.d);$("img").click()}};
+$("dsave").onclick=function(){if(cur){last=cur.d;draw(cur.d);$("dl").click()}};
+$("dtx").onclick=function(){if(cur)openWA("",cur.text)};
+window.onhashchange=route;route();
 </script>
 </body>
 </html>
